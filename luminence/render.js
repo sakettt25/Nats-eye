@@ -74,22 +74,38 @@ function curve(points,x){
   const m=w*(b.y-p.y)/Math.max(.01,b.x-p.x),n=w*(q.y-a.y)/Math.max(.01,q.x-a.x);
   return a.y+(b.y-a.y)*t*t*(3-2*t)+t*(1-t)*((1-t)*m-t*n);
 }
-function fallback(center,half,sign){
+export function fallback(center,half,sign,baseline){
+  // Anchor-aware synthetic lids: default keeps the historical sample placement,
+  // while callers can pin the arcs onto a detected iris line.
+  const k=half/103,base=baseline??178;
   const line=lower=>Array.from({length:9},(_,i)=>{
     const u=i/4-1;
-    return {x:center+half*u,y:178+sign*7*u+(1-u*u)*(lower?21:-53)};
+    return {x:center+half*u,y:base+sign*7*u*k+(1-u*u)*(lower?21*k:-53*k)};
   });
   return [line(false),line(true)];
 }
-function columns(eyes){
+function columns(eyes,base){
   const strips=[];
   for(const [upper,lower] of eyes){
     const a=upper[0].x,b=upper.at(-1).x,w=b-a;
     if(w<20)continue;
     for(let x=Math.max(0,Math.ceil(a));x<=Math.min(799,b);x++){
       const u=2*(x-a)/w-1, arch=Math.sqrt(Math.max(0,1-u*u));
-      const top=curve(upper,x),bottom=curve(lower,x),gap=bottom-top;
+      let top=curve(upper,x),bottom=curve(lower,x),gap=bottom-top;
       if(gap<1)continue;
+      // Snap the contour rims toward the image's own dark lash boundaries:
+      // bright skin above a sudden dark band marks the true upper rim, and
+      // the mirror pattern marks the lower rim. Keeps the blink off the brow.
+      if(base){
+        const row=y=>base[800*Math.max(0,Math.min(327,Math.round(y)))+x];
+        const snap=(y0,y1,score)=>{let best=null;
+          for(let y=Math.max(0,Math.round(y0));y<=Math.min(327,Math.round(y1));y++){
+            const s=score(y);if(!best||s>best.s)best={y,s};
+          }return best?best.y:null};
+        const t=snap(top-10,top+16,y=>row(y-3)-row(y+3));
+        const b2=snap(bottom-16,bottom+10,y=>row(y+3)-row(y-3));
+        if(t!=null&&b2!=null&&b2-t>1){top=t;bottom=b2;gap=b2-t}
+      }
       const radius=Math.max(3,Math.min(11,w*.035));
       strips.push({x,top,bottom,gap,arch,radius});
     }
@@ -191,8 +207,9 @@ function project(ctx,[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]){
   brush.putImageData(image,0,0);ctx.drawImage(panel,0,430);
 }
 export function portrait(crop,eyes){
-  const strips=columns(eyes || [fallback(192,103,1),fallback(608,103,-1)]);
-  const base=tone(crop),frames=[grid(base)];
+  const base=tone(crop);
+  const strips=columns(eyes || [fallback(192,103,1),fallback(608,103,-1)],base);
+  const frames=[grid(base)];
   let last=-1;
   return (ctx,n,corners)=>{
     const t=n/30;
