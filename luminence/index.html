@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Luminence turns a portrait into a blinking ASCII-eye reel scored to music, rendered entirely on your device.">
+<link rel="icon" href="data:,">
+<title>Luminence — ASCII Eyes Reel Studio</title>
+<style>
+/* ------------------------------------------------------------------
+   Luminence · design tokens
+   ------------------------------------------------------------------ */
+:root{
+  --bg:#0e0f13;
+  --bg-raised:#14161c;
+  --ink:#f2efe9;
+  --ink-soft:#b9bcc6;
+  --ink-mute:#7f8593;
+  --gold:#d9a94e;
+  --gold-deep:#b9872f;
+  --gold-ink:#171307;
+  --hairline:#ffffff1f;
+  --hairline-strong:#ffffff38;
+  --radius:14px;
+  --shadow-btn:0 1px 0 #ffffff26 inset, 0 8px 22px -12px #0009;
+  --font-ui:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --font-display:Georgia,"Iowan Old Style","Times New Roman",serif;
+  --font-mono:Consolas,"Cascadia Mono","SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1100px 520px at 82% -10%, #d9a94e14, transparent 62%),
+    radial-gradient(900px 480px at -8% 110%, #4b5b8f14, transparent 58%),
+    var(--bg);
+  color:var(--ink);
+  font:16px/1.6 var(--font-ui);
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:#d9a94e33}
+
+/* ------------------------------------------------------------------
+   Layout shell
+   ------------------------------------------------------------------ */
+.shell{max-width:1120px;margin:0 auto;padding:0 clamp(20px,5vw,56px);display:flex;flex-direction:column;min-height:100svh}
+header.site{
+  display:flex;align-items:center;justify-content:space-between;
+  height:86px;border-bottom:1px solid var(--hairline);
+}
+.wordmark{display:flex;align-items:center;gap:12px}
+.wordmark svg{display:block}
+.wordmark .name{
+  font-family:var(--font-display);
+  font-size:21px;letter-spacing:.34em;text-transform:uppercase;
+  margin-right:-.34em;color:var(--ink);
+}
+.wordmark .tag{
+  font:10px/1 var(--font-mono);letter-spacing:.3em;text-transform:uppercase;
+  color:var(--gold);border:1px solid #d9a94e55;border-radius:999px;
+  padding:5px 9px 4px 12px;margin-left:2px;
+}
+.specs{font:11px/1.7 var(--font-mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ink-mute);text-align:right}
+.specs b{color:var(--ink-soft);font-weight:400}
+
+main{
+  flex:1;display:grid;grid-template-columns:1.15fr .85fr;
+  align-items:center;gap:clamp(32px,6vw,88px);
+  padding:clamp(36px,6vh,72px) 0 28px;
+}
+
+/* ------------------------------------------------------------------
+   Type
+   ------------------------------------------------------------------ */
+.eyebrow{
+  font:11px var(--font-mono);letter-spacing:.32em;text-transform:uppercase;
+  color:var(--gold);margin:0 0 22px;display:flex;align-items:center;gap:12px;
+}
+.eyebrow::before{content:"";width:26px;height:1px;background:#d9a94e80}
+h1{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(46px,6.2vw,82px);line-height:1.02;letter-spacing:-.015em;
+  margin:0 0 22px;color:var(--ink);
+}
+h1 em{font-style:italic;color:var(--gold)}
+.lede{color:var(--ink-soft);font-size:17px;max-width:430px;margin:0 0 30px}
+
+/* ------------------------------------------------------------------
+   Controls
+   ------------------------------------------------------------------ */
+button,.action{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  cursor:pointer;border:0;border-radius:12px;text-decoration:none;
+  font:600 15px var(--font-ui);
+  padding:15px 26px;transition:transform .16s ease,background-color .16s ease,border-color .16s ease,color .16s ease;
+  will-change:transform;
+}
+button[disabled],.action[aria-disabled=true]{opacity:.55;cursor:wait;transform:none}
+.primary{background:linear-gradient(180deg,#e2b45e,var(--gold-deep));color:var(--gold-ink);box-shadow:var(--shadow-btn)}
+.primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.primary:active{transform:translateY(0)}
+.ghost{
+  background:#ffffff08;border:1px solid var(--hairline-strong);color:var(--ink);
+  font-weight:500;
+}
+.ghost:hover{background:#ffffff12;border-color:#ffffff59}
+.small{font:500 13.5px var(--font-ui);padding:10px 16px;border-radius:10px}
+#pick{width:100%;max-width:430px;margin:4px 0 14px}
+.note{font:11.5px var(--font-mono);letter-spacing:.08em;color:var(--ink-mute)}
+.note b{color:var(--gold);font-weight:400}
+
+/* ------------------------------------------------------------------
+   Home · sample portrait
+   ------------------------------------------------------------------ */
+#example{
+  display:block;width:100%;max-width:430px;aspect-ratio:3.1;object-fit:cover;
+  object-position:center 57%;border-radius:12px;margin-bottom:26px;
+  border:1px solid var(--hairline);
+}
+
+/* ------------------------------------------------------------------
+   Edit · crop studio
+   ------------------------------------------------------------------ */
+#box{position:relative;margin:20px 0 6px}
+#box::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 24% 50%,transparent 9%,#d9a94ecc 9.3%,transparent 9.8%),
+    radial-gradient(circle at 76% 50%,transparent 9%,#d9a94ecc 9.3%,transparent 9.8%);
+}
+#crop{display:block;width:100%;touch-action:none;cursor:grab;border-radius:12px;background:#000}
+#crop:active{cursor:grabbing}
+.field{
+  display:flex;align-items:center;gap:16px;margin:14px 0;
+  font:11px var(--font-mono);letter-spacing:.24em;text-transform:uppercase;color:var(--ink-mute);
+}
+.field input[type=range]{flex:1;accent-color:var(--gold);height:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#face{margin-bottom:6px}
+
+/* ------------------------------------------------------------------
+   Done · export + support
+   ------------------------------------------------------------------ */
+#support{max-width:430px;margin-top:30px;border-top:1px solid var(--hairline);padding-top:20px}
+#support .creditline{
+  font:10.5px var(--font-mono);letter-spacing:.3em;text-transform:uppercase;
+  color:var(--ink-mute);margin:0 0 14px;
+}
+.social{display:flex;gap:10px}
+.icon-link{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:40px;height:40px;border-radius:12px;
+  border:1px solid var(--hairline-strong);background:#ffffff08;color:var(--ink-soft);
+  transition:color .16s ease,border-color .16s ease,background-color .16s ease,transform .16s ease;
+}
+.icon-link:hover{color:var(--gold);border-color:#d9a94e8c;background:#d9a94e14;transform:translateY(-1px)}
+.icon-link svg{display:block}
+#error{color:#f0a48c;font-size:14px;min-height:22px;margin:18px 0 0}
+#reset{background:none;color:var(--ink-mute);font:500 13.5px var(--font-ui);padding:8px 2px;margin-top:6px}
+#reset:hover{color:var(--ink)}
+
+/* ------------------------------------------------------------------
+   Stage · phone preview
+   ------------------------------------------------------------------ */
+#stage{
+  position:relative;justify-self:center;
+  width:min(100%,34vh,330px);
+  border:1px solid #ffffff2b;border-radius:26px;overflow:hidden;background:#000;
+  box-shadow:0 0 0 8px #ffffff08, 0 34px 90px -30px #000c, 0 0 120px #d9a94e14;
+}
+#stage canvas,#stage video{width:100%;display:block}
+#stage video{background:#000}
+#play{
+  position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  font:12px var(--font-mono);letter-spacing:.14em;white-space:nowrap;
+  background:#101014d9;color:var(--ink);border:1px solid var(--hairline-strong);
+  border-radius:999px;padding:11px 18px;backdrop-filter:blur(6px);
+}
+#play:hover{background:#1a1c22e6}
+.stage-cap{
+  justify-self:center;margin-top:16px;
+  font:10.5px var(--font-mono);letter-spacing:.3em;text-transform:uppercase;color:var(--ink-mute);
+}
+
+/* ------------------------------------------------------------------
+   Footer · credits
+   ------------------------------------------------------------------ */
+footer.site{
+  border-top:1px solid var(--hairline);
+  padding:20px 0 26px;
+  display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;justify-content:space-between;
+}
+footer.site .credit{font:11px var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-mute)}
+footer.site .dev{font:11px var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-mute);display:inline-flex;align-items:center;gap:12px}
+footer.site .dev b{color:var(--ink-soft);font-weight:400}
+footer.site .dev .icon-link{width:32px;height:32px;border-radius:9px}
+
+/* ------------------------------------------------------------------
+   Utilities & responsive
+   ------------------------------------------------------------------ */
+[hidden]{display:none!important}
+@media(max-width:760px){
+  header.site{height:64px}
+  .wordmark .tag{display:none}
+  main{display:flex;flex-direction:column;align-items:center;gap:34px;padding-block:34px}
+  main>section{width:min(100%,430px)}
+  #stage{width:238px}
+  h1{font-size:clamp(40px,11vw,56px)}
+  #done{padding-bottom:8px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="site">
+    <div class="wordmark">
+      <svg width="38" height="30" viewBox="0 0 36 28" fill="#d9a94e" aria-hidden="true">
+        <path d="M0 10h5V6h5V2h16v4h5v4h5v8h-5v4h-5v4H10v-4H5v-4H0z"/>
+        <circle cx="18" cy="14" r="9" fill="#0e0f13"/>
+        <circle cx="21" cy="11" r="3"/>
+      </svg>
+      <span class="name">Luminence</span>
+      <span class="tag">Studio</span>
+    </div>
+    <div class="specs">Turn eyes into <b>code.</b> Then into <b>film.</b></div>
+  </header>
+
+  <main>
+    <section>
+      <!-- ============ Home ============ -->
+      <div id="home">
+        <p class="eyebrow">ASCII portrait reel</p>
+        <h1>Your eyes,<br><em>in light.</em></h1>
+        <p class="lede">Send a portrait through the studio and it returns as a blinking ASCII reel, scored to music and rendered entirely on your device.</p>
+        <img id="example" src="eyes.png" alt="Sample portrait of brown eyes with a window reflected in them">
+        <input type="file" id="file" accept="image/*" hidden>
+        <button id="pick" class="primary">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14V2m-5 5 5-5 5 5M2 13v5h16v-5"/></svg>
+          Choose a photo
+        </button>
+        <p class="note"><b>&#9790;</b>&nbsp; Runs fully on this device — your photo is never uploaded.</p>
+      </div>
+
+      <!-- ============ Edit ============ -->
+      <div id="edit" hidden>
+        <p class="eyebrow">Frame the gaze</p>
+        <h1>Set each <em>pupil.</em></h1>
+        <p class="lede">Drag until each pupil rests inside its ring. Zoom and tilt refine the fit.</p>
+        <button id="face" class="ghost small" hidden>Switch face</button>
+        <div id="box"><canvas id="crop" width="800" height="328"></canvas></div>
+        <div class="field">Zoom <input id="zoom" type="range" min="1" max="30" step=".01"></div>
+        <div class="field">Tilt <input id="tilt" type="range" min="-90" max="90" step=".1"></div>
+        <div class="row">
+          <button id="blink" class="ghost small">&#9656; Preview blink</button>
+          <button id="make" class="primary small">Compose reel &rarr;</button>
+        </div>
+      </div>
+
+      <!-- ============ Done ============ -->
+      <div id="done" hidden>
+        <p class="eyebrow">Reel complete</p>
+        <h1>It&rsquo;s <em>yours.</em></h1>
+        <p class="lede">Play it back with sound, then keep the MP4 in full quality.</p>
+        <a id="save" class="action primary" download="luminence-reel.mp4">&#8595; Download reel</a>
+        <div id="support">
+          <p class="creditline">Crafted by Saket Saurav</p>
+          <div class="social">
+            <a id="follow" class="icon-link" href="https://www.instagram.com/sakettt_25/" rel="noopener noreferrer" target="_blank" title="Instagram" aria-label="Instagram">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5" fill="currentColor" stroke="none"/></svg>
+            </a>
+            <a class="icon-link" href="https://github.com/sakettt25" rel="noopener noreferrer" target="_blank" title="GitHub" aria-label="GitHub">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.4-5.5-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.2 4.6 18.2 5 18.2 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.8 5.5-5.5 5.8.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.4 11.4 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg>
+            </a>
+            <a class="icon-link" href="https://www.linkedin.com/in/sakettt25/" rel="noopener noreferrer" target="_blank" title="LinkedIn" aria-label="LinkedIn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.49 2.49 0 1 1-4.98 0 2.49 2.49 0 0 1 4.98 0zM.5 8h4.5v15.5H.5V8zm7.5 0h4.3v2.1h.1c.6-1.1 2-2.3 4.1-2.3 4.4 0 5.2 2.8 5.2 6.5v9.2h-4.5v-8.2c0-2-.4-4.5-2.9-4.5s-3.1 1.5-3.1 3.3v9.4H8V8z"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <button id="reset" hidden>Start over</button>
+      <p id="error" role="status"></p>
+    </section>
+
+    <!-- ============ Preview stage ============ -->
+    <div id="stage">
+      <canvas id="screen" width="720" height="1280"></canvas>
+      <button id="play">&#9656; Play preview</button>
+      <video hidden controls playsinline loop></video>
+    </div>
+  </main>
+
+  <footer class="site">
+    <span class="credit">&copy; <span id="year">2026</span> Saket Saurav &nbsp;·&nbsp; Luminence</span>
+    <span class="dev">Developed by <b>Saket Saurav</b>
+      <a class="icon-link" href="https://www.instagram.com/sakettt_25/" rel="noopener noreferrer" target="_blank" title="Instagram" aria-label="Instagram"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5" fill="currentColor" stroke="none"/></svg></a>
+      <a class="icon-link" href="https://github.com/sakettt25" rel="noopener noreferrer" target="_blank" title="GitHub" aria-label="GitHub"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.4-5.5-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.2 4.6 18.2 5 18.2 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.8 5.5-5.5 5.8.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.4 11.4 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg></a>
+      <a class="icon-link" href="https://www.linkedin.com/in/sakettt25/" rel="noopener noreferrer" target="_blank" title="LinkedIn" aria-label="LinkedIn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.49 2.49 0 1 1-4.98 0 2.49 2.49 0 0 1 4.98 0zM.5 8h4.5v15.5H.5V8zm7.5 0h4.3v2.1h.1c.6-1.1 2-2.3 4.1-2.3 4.4 0 5.2 2.8 5.2 6.5v9.2h-4.5v-8.2c0-2-.4-4.5-2.9-4.5s-3.1 1.5-3.1 3.3v9.4H8V8z"/></svg></a>
+    </span>
+  </footer>
+
+</div>
+<script>
+  // Keep the copyright year current without a build step.
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
