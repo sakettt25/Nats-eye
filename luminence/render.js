@@ -86,7 +86,8 @@ export function fallback(center,half,sign,baseline){
 }
 function columns(eyes,base){
   const strips=[];
-  for(const [upper,lower] of eyes){
+  for(let eye=0;eye<eyes.length;eye++){
+    const [upper,lower]=eyes[eye];
     const a=upper[0].x,b=upper.at(-1).x,w=b-a;
     if(w<20)continue;
     for(let x=Math.max(0,Math.ceil(a));x<=Math.min(799,b);x++){
@@ -107,18 +108,20 @@ function columns(eyes,base){
         if(t!=null&&b2!=null&&b2-t>1){top=t;bottom=b2;gap=b2-t}
       }
       const radius=Math.max(3,Math.min(11,w*.035));
-      strips.push({x,top,bottom,gap,arch,radius});
+      strips.push({x,top,bottom,gap,arch,radius,eye});
     }
   }
   return strips;
 }
 function closeLids(base,amount,strips){
   const frame=base.slice();
-  for(const {x,top,bottom,gap,arch,radius:r} of strips){
+  for(const {x,top,bottom,gap,arch,radius:r,eye=0} of strips){
+    // Per-eye amount lets one lid close alone for winks; scalars close both.
+    const amt=Array.isArray(amount)?amount[Math.min(eye,amount.length-1)]:amount;
     // The lower lid rises slightly. Both meet along a single lash line.
     const meet=.80+.16*arch*arch;
-    const edge=top+gap*meet*amount, lower=bottom-gap*(1-meet)*amount;
-    const opacity=clamp(arch*2.8)*clamp(amount*4);
+    const edge=top+gap*meet*amt, lower=bottom-gap*(1-meet)*amt;
+    const opacity=clamp(arch*2.8)*clamp(amt*4);
     const read=y=>base[800*Math.max(0,Math.min(327,Math.round(y)))+x];
     let skin=0;
     for(const shift of [-2,-1,0,1,2]){
@@ -134,7 +137,7 @@ function closeLids(base,amount,strips){
         const t=clamp((y-above)/(edge-above));
         const texture=read(above+t*2.6*r);
         const shade=(.22*texture+.78*skin)*(.95+.13*Math.sin(Math.PI*t)-.11*t);
-        value+=(shade-value)*opacity*clamp(t*2.4)*clamp(.5+amount);
+        value+=(shade-value)*opacity*clamp(t*2.4)*clamp(.5+amt);
       }else if(y>=lower){
         const under=read(bottom+1.6*r+(y-lower)*.45);
         value+=(under-value)*opacity*clamp((bottom+2*r-y)/(2*r));
@@ -146,15 +149,31 @@ function closeLids(base,amount,strips){
   }
   return frame;
 }
-// Frame offsets at 30 fps: quick downstroke, brief contact, slower recovery.
+// Gesture schedule at 30 fps, eye mask 1 = left lid, 2 = right, 3 = both.
+// Closure accelerates in (u^2) and reopening decelerates out ((1-u)^2), so
+// lids settle onto the lash line instead of snapping symmetrically.
+const EVENTS=[
+  {s:141,d:4,h:1,u:9,a:1,e:3},    // main easy blink
+  {s:207,d:3,h:0,u:6,a:.55,e:3},  // quick flutter, first half...
+  {s:214,d:3,h:0,u:6,a:.6,e:3},   // ...of a natural double blink
+  {s:262,d:7,h:3,u:14,a:.9,e:3},  // slow dreamy blink
+  {s:322,d:5,h:4,u:9,a:1,e:2},    // playful wink, right eye only
+  {s:348,d:3,h:1,u:7,a:.45,e:3}   // soft small blink to close the reel
+];
 function blink(n){
-  for(const [peak,up] of [[183,6],[264,5],[318,7]]){
-    const dt=n-peak;
-    if(dt< -3||dt>up+1)continue;
-    const t=clamp(dt<0?(dt+3)/3:1-Math.max(0,dt-.65)/up);
-    return t*t*(3-2*t);
+  const amt=[0,0];
+  for(const ev of EVENTS){
+    const dt=n-ev.s;
+    if(dt<0||dt>ev.d+ev.h+ev.u)continue;
+    let v;
+    if(dt<ev.d){const q=dt/ev.d;v=q*q}
+    else if(dt<ev.d+ev.h)v=1;
+    else{const q=(dt-ev.d-ev.h)/ev.u;v=(1-q)*(1-q)}
+    const a=ev.a*v;
+    if(ev.e&1)amt[0]=Math.max(amt[0],a);
+    if(ev.e&2)amt[1]=Math.max(amt[1],a);
   }
-  return 0;
+  return amt;
 }
 const bitmap=new Uint8Array(1296*532),small=new Float32Array(648*272);
 function raster(cells,limit){
@@ -209,14 +228,14 @@ function project(ctx,[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]){
 export function portrait(crop,eyes){
   const base=tone(crop);
   const strips=columns(eyes || [fallback(192,103,1),fallback(608,103,-1)],base);
-  const frames=[grid(base)];
-  let last=-1;
+  const frames=new Map([['0:0',grid(base)]]);
+  let last='';
   return (ctx,n,corners)=>{
     const t=n/30;
-    const step=Math.round(100*blink(n));
-    if(!frames[step])frames[step]=grid(closeLids(base,step/100,strips));
-    if(t<4||last!==step)raster(frames[step],(t+.12)*64);
-    last=t<4?-1:step;
+    const [l,r]=blink(n),kl=Math.round(100*l),kr=Math.round(100*r),key=kl+':'+kr;
+    if(!frames.has(key))frames.set(key,grid(closeLids(base,[kl/100,kr/100],strips)));
+    if(t<4||last!==key)raster(frames.get(key),(t+.12)*64);
+    last=t<4?'':key;
     project(ctx,corners);
   };
 }
